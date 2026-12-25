@@ -23,3 +23,7 @@ model.add_knowledge(AND)
 model.infer()
 #会在模型管理的知识库上循环执行向上和向下的边界传播与聚合，直到上下界变化收敛（或达到预设步数上限）后停下来
 AND.print()
+
+# Training
+model.train(direction=Direction.UPWARD, losses=[Loss.CONTRADICTION])
+AND.print(params=True)
