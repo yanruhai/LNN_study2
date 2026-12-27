@@ -25,17 +25,18 @@ def test_1():
     # rules
     A = Proposition("A")
     B = Proposition("B")
-    AB = And(A, B, world=World.AXIOM)
+    AB = And(A, B, world=World.AXIOM)#表示A and B是公理
     model.add_knowledge(AB)
 
     # facts
     model.add_data({A: TRUE, B: FALSE})
 
     # train/inference
-    model.train(direction=Direction.UPWARD, losses={Loss.CONTRADICTION: 1})
+    model.train(direction=Direction.UPWARD, losses={Loss.CONTRADICTION: 1})#只启用了矛盾训练，即论文里的6，7式中后项
+    #没有向下就是期望只训练权重，不处理A,B元素的真值。这里有反向传播
     model.print(params=True)
 
-    weights = AB.params("weights")
+    weights = AB.params("weights")#weights类型是nn.parameter(2,)，需要训练的参数
     bounds = B.state()
     assert (
         weights[1] <= 1 / 2
@@ -98,15 +99,17 @@ def test_multiple():
     for n in inputs:
         r = n - 1
         model = Model()
-        activation = {"alpha": 1 - 1e-5}
+        activation = {"alpha": 1 - 1e-5}#论文里的alpha是真值界
         prop = [f"P{i}" for i in range(n)]
         truths = [TRUE] * n
         truths[:r] = [FALSE] * r
-        truths = random.sample(truths, n)
+        truths = random.sample(truths, n)#无放回的取样,从truths里取样n
         from tqdm import tqdm
 
         props = []
 
+        #如果要实现下面的in代码，需要对应的类实现__iter__(self),__next__(self)
+        #
         for idx, p in tqdm(
             enumerate(prop), desc="populating graph", total=n, disable=True
         ):
@@ -118,7 +121,7 @@ def test_multiple():
         model.print(params=True)
 
         # test operator bounds
-        prediction = _and.state()
+        prediction = _and.state()#根据上下界判断_and的真值
         assert prediction is TRUE, (
             f"received {prediction} " f"{_and.get_data().tolist()}"
         )
@@ -145,6 +148,7 @@ def test_bias():
         props.append(Proposition(f"{p}"))
         props[-1].add_data(TRUE)
     _and = And(*props, world=World.FALSE, activation={"bias_learning": True})
+    #world.false是闭式解假设，就是如果不在grounding_table中的数据被看成false,若是开世界，则是[0,1]，不确定
     model.add_knowledge(_and)
     model.train(losses=[Loss.CONTRADICTION])
     assert _and.neuron.bias <= 1e-5, f"expected bias <= 0, received {_and.neuron.bias}"

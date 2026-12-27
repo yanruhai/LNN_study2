@@ -48,9 +48,10 @@ class Formula(ABC):
 
         # formula arity
         self.arity: int = arity
+        #额外副作用（类属性表）：在类体或 __init__ 里写这种带冒号的注解，Python把它记进 __annotations__ 字典里
 
         # inherit propositional, variables, and graphs
-        self.propositional: bool = kwds.get("propositional")
+        self.propositional: bool = kwds.get("propositional")#标记当前对象是否是命题逻辑形态,即不含自由变量/量词
         self.variables: Tuple[Variable, ...] = kwds.get("variables")
         self._inherit_from_subformulae(*formulae)
 
@@ -66,6 +67,9 @@ class Formula(ABC):
 
         # formula grounding table maps grounded objects to table rows
         self.grounding_table = None if self.propositional else dict()
+        #举例 grounding_table = {
+   # ("Barack Obama", "04 August 1961"): 0,
+    #("Bo", "09 October 2008"): 1,} 每一行有可能是谓词或and,or节点，也可能是量词
 
         # placeholder for neural variables and functions
         self.neuron = None
@@ -73,7 +77,7 @@ class Formula(ABC):
         self.func_inv = None
         self.formula_number = None
         self.operands_by_number = list()
-        self.congruent_nodes = list()
+        self.congruent_nodes = list()#congruent_nodes:相合的，一致的
 
     ##
     # External function definitions
@@ -120,7 +124,7 @@ class Formula(ABC):
         })
 
         # FOL with arity > 2
-        BD = Predicate("Birthdate", 2)
+        BD = Predicate("Birthdate", 2) 这里的2是表示2元谓词
         BD.add_data({
             ("Barack Obama", "04 August 1961"): Fact.TRUE,
             ("Bo", "09 October 2008"): (.6, .75)
@@ -129,26 +133,28 @@ class Formula(ABC):
 
         """
         if self.propositional:  # Propositional facts
+            #如果是命题
             if isinstance(data, bool):
                 data = Fact.TRUE if data else Fact.FALSE
 
-            _exceptions.AssertBounds(data)
+            _exceptions.AssertBounds(data)#生成对象，不做抛出异常
             self.neuron.add_data(data)
             return
 
         # FOL facts
         if not isinstance(data, dict):  # facts given per grounding
+            #因为是FOL语句，只放行dict类型
             raise Exception(
                 "FOL facts should be from [dict, set], "
                 f'"{self}" received {type(data)}'
             )
 
         # replace fact keys (str -> tuple[str])
-        groundings = tuple(data.keys())
-        for g in groundings:
+        groundings = tuple(data.keys())#data类型是dict
+        for g in groundings:#groundings有两种情况，bool或是类似(0.2,0.8)
             bounds = data.pop(g)
 
-            if isinstance(bounds, bool):
+            if isinstance(bounds, bool):#转成Fact里面的枚举
                 bounds = Fact.TRUE if bounds else Fact.FALSE
 
             data[self._ground(g)] = bounds
@@ -731,7 +737,7 @@ class Formula(ABC):
         groundings must be given in grounded form: `self._ground(grounding)`
 
         """
-        missing_groundings = {g for g in groundings if g not in self.grounding_table}
+        missing_groundings = {g for g in groundings if g not in self.grounding_table}#未登记的key，集合推导式，set
         if len(missing_groundings) == 0:
             self._has_new_groundings = False
             return
@@ -995,7 +1001,7 @@ class Formula(ABC):
                 _var_remap[slot] = f[2]
                 _bindings[slot] = f[3]
 
-                self.edge_list.append((self, f[0]))
+                self.edge_list.append((self, f[0]))#子树
                 self.operands.append(f[0])
 
             # automatically inherit variable remapping from `uncalled` operands
